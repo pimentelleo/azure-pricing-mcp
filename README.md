@@ -23,11 +23,11 @@ azure-pricing-mcp
 
 | Tool | Description |
 |---|---|
-| `search_prices` | Search Azure retail prices by service, region, SKU, or product name |
-| `estimate_cost` | Estimate monthly cost for a service given quantity and usage hours |
-| `compare_regions` | Compare prices for a service/SKU across Azure regions (sorted cheapest first) |
-| `list_services` | Discover available Azure services (with optional text search) |
-| `list_regions` | List Azure regions (optionally filtered by service) |
+| `search_prices` | Search Azure retail prices by service, region, SKU, product name, or price type (`Consumption`, `Reservation`, `DevTestConsumption`) |
+| `estimate_cost` | Estimate monthly cost for a service (handles hourly, multi-hour, daily, monthly, annual, and amortized Reservation rates; excludes Spot/Low Priority by default) |
+| `compare_regions` | Compare prices for a service/SKU across Azure regions sorted cheapest first (excludes Spot/Low Priority and `$0` free meters by default) |
+| `list_services` | Discover available Azure services (with case-insensitive OData search and TTL caching) |
+| `list_regions` | List Azure regions (optionally filtered by service, with TTL caching) |
 
 All tools support a `currency_code` parameter (default: `USD`). Examples: `EUR`, `BRL`, `GBP`, `JPY`.
 
@@ -35,9 +35,10 @@ All tools support a `currency_code` parameter (default: `USD`). Examples: `EUR`,
 
 Once connected to an MCP client (Claude Desktop, Cursor, Claude Code, etc.), you can ask:
 
-- *"What's the price of a D2 v3 VM in East US?"*
-- *"Estimate the monthly cost for 5 Standard_LRS storage accounts in West Europe"*
-- *"Compare Virtual Machines D4 v3 pricing across all regions"*
+- *"What's the price of a D2s v5 VM in East US?"*
+- *"Estimate the monthly cost for 500 GB of Cool LRS Blob Storage in West Europe"*
+- *"Compare Virtual Machines Standard_D4s_v5 pricing across East US, West Europe, and Brazil South"*
+- *"Estimate the amortized monthly cost of a 1-year and 3-year Reservation for Standard_D8s_v5"*
 - *"List all Azure services related to 'database'"*
 - *"What regions offer Azure Cosmos DB?"*
 
@@ -116,10 +117,15 @@ Add to your Windsurf MCP config (`~/.windsurf/mcp.json`):
 ## Development
 
 ```bash
-# Clone and install
+# Clone and install (including dev tools: pytest, ruff, mypy)
 git clone https://github.com/pimentelleo/azure-pricing-mcp.git
 cd azure-pricing-mcp
 uv sync
+
+# Run tests, linter, and type checker
+uv run pytest
+uv run ruff check src tests
+uv run mypy src
 
 # Run locally
 uv run azure-pricing-mcp
