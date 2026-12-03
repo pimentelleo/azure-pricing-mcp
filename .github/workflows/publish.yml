@@ -20,13 +20,20 @@ jobs:
         run: uv python install 3.12
 
       - name: Install dependencies
-        run: uv sync
+        run: uv sync --locked
+
+      - name: Run quality checks and tests
+        run: |
+          uv run ruff check src tests
+          uv run mypy src
+          uv run pytest
 
       - name: Verify server starts
         run: |
+          uv run azure-pricing-mcp --version
           echo '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"ci","version":"0.1"}}}' \
             | uv run azure-pricing-mcp 2>/dev/null \
-            | python -c "import sys,json; r=json.loads(sys.stdin.readline()); assert r['result']['serverInfo']['name']=='Azure Pricing'; print('OK')"
+            | python -c "import sys,json; r=json.loads(sys.stdin.readline()); info=r['result']['serverInfo']; assert info['name']=='Azure Pricing' and info.get('version'); print('OK:', info)"
 
       - name: Build package
         run: uv build
