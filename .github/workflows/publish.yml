@@ -31,9 +31,21 @@ jobs:
       - name: Verify server starts
         run: |
           uv run azure-pricing-mcp --version
-          echo '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"ci","version":"0.1"}}}' \
-            | uv run azure-pricing-mcp 2>/dev/null \
-            | python -c "import sys,json; r=json.loads(sys.stdin.readline()); info=r['result']['serverInfo']; assert info['name']=='Azure Pricing' and info.get('version'); print('OK:', info)"
+          uv run python -c "
+          import asyncio, sys
+          from mcp import Client
+          from mcp.client.stdio import StdioServerParameters
+
+          async def main():
+              params = StdioServerParameters(command=sys.executable, args=['-m', 'azure_pricing_mcp'])
+              async with Client(params) as client:
+                  assert client.server_info is not None
+                  assert client.server_info.name == 'Azure Pricing', client.server_info
+                  assert client.server_info.version, client.server_info
+                  print('OK:', client.server_info)
+
+          asyncio.run(main())
+          "
 
       - name: Build package
         run: uv build
